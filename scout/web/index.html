@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eee8d9">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="手机战情手札：查看已观测行军、历史候选阵容与私有连接。">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <title>烽候 · 战情手札</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至正文</a>
+  <div class="page-shell">
+    <header class="masthead">
+      <a class="brand" href="./" aria-label="烽候首页"><span class="seal" aria-hidden="true">烽<br>候</span><span><strong>战情手札</strong><small>行军有迹 · 情报有据</small></span></a>
+      <div class="masthead-right"><span class="edition">FIELD NOTES / 私有侦察</span><span id="network-state" class="network-state" role="status">正在连接</span></div>
+    </header>
+    <div id="offline-banner" class="banner warning" hidden>当前离线 · 仅显示本次打开时已取得的情报，不代表最新战况。连接、登录与通知设置暂不可用。</div>
+    <main id="main" tabindex="-1">
+      <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title">
+        <div class="section-kicker">私人战情簿 / ACCESS</div>
+        <h1 id="auth-title">入局之前，<br>先接通耳目。</h1>
+        <p class="lede">用私人邀请登录；让已有的代理客户端接入，回到游戏观察行军。这里仅整理真正捕获的情报。</p>
+        <form id="login-form" class="paper-card login-form">
+          <label for="invite">一次性邀请码</label>
+          <input id="invite" name="invite" type="password" autocomplete="off" spellcheck="false" required placeholder="粘贴管理员给你的邀请码">
+          <button id="login-button" class="button primary" type="submit">打开战情簿 <span aria-hidden="true">↗</span></button>
+          <p id="auth-message" class="form-message" role="status">正在检查登录状态…</p>
+          <button id="session-retry" class="text-button" type="button">重新检查已有登录</button>
+        </form>
+        <p class="fine-print">邀请码仅用于本次登录，不保存在本地。历史阵容是候选推断，并非当前敌军确认阵容。</p>
+      </section>
+      <div id="app-panel" hidden>
+        <div class="session-line"><span id="display-name"></span><button id="logout-button" class="text-button" type="button">退出登录</button></div>
+        <nav class="tabs" aria-label="手札栏目" role="tablist">
+          <button type="button" id="tab-situation" class="tab active" aria-selected="true" aria-controls="panel-situation" role="tab" data-tab="situation"><span class="tab-index">01</span> 战情</button>
+          <button type="button" id="tab-connection" class="tab" aria-selected="false" aria-controls="panel-connection" role="tab" data-tab="connection"><span class="tab-index">02</span> 连接</button>
+          <button type="button" id="tab-notifications" class="tab" aria-selected="false" aria-controls="panel-notifications" role="tab" data-tab="notifications"><span class="tab-index">03</span> 通知</button>
+        </nav>
+        <section id="panel-situation" role="tabpanel" aria-labelledby="tab-situation">
+          <div class="section-heading"><div><div class="section-kicker">LIVE / 观察记录</div><h1>前线战情</h1></div><button id="refresh-button" class="button compact" type="button">刷新情报</button></div>
+          <div id="status-error" class="banner warning" role="status" hidden></div>
+          <div id="status-loading" class="empty-state"><span class="loading-mark" aria-hidden="true"></span><h2>正在翻阅战情</h2><p>向你的侦察服务获取最新观测。</p></div>
+          <div id="status-content" hidden>
+            <div class="overview paper-card"><div><span id="gateway-state" class="status-pill">尚未连接</span><h2 id="identity-name">等待游戏身份</h2><p id="identity-server" class="muted">服务器尚未识别 · 不推定赛季</p></div><div class="overview-meta"><span>最近观测</span><strong id="last-observed">尚无记录</strong><span id="history-count">历史战报 0 份</span></div></div>
+            <div id="engine-warnings" class="warnings" hidden></div>
+            <div id="disconnected-note" class="banner" hidden>代理未连接。请在「连接」中配置客户端，再打开游戏；下方若有记录，属于此前观测，不是实时状态。</div>
+            <div class="battle-columns">
+              <section class="battle-section" aria-labelledby="incoming-title"><div class="ledger-heading"><h2 id="incoming-title">来袭行军</h2><span id="incoming-count" class="count-tag">0</span></div><div id="incoming-list"></div></section>
+              <section class="battle-section" aria-labelledby="tile-title"><div class="ledger-heading"><h2 id="tile-title">当前地块</h2><span id="tile-coordinate" class="coordinate-tag">尚未选中</span></div><div id="tile-list"></div></section>
+            </div>
+            <p class="evidence-note"><span class="small-seal">据</span> 只展示当前连接实际观测的行军。历史候选按同名玩家、已知兵种筛选；未知不补猜，同名不等于同一人。</p>
+          </div>
+        </section>
+        <section id="panel-connection" role="tabpanel" aria-labelledby="tab-connection" hidden>
+          <div class="section-heading"><div><div class="section-kicker">LINK / 私有通道</div><h1>接通侦察</h1></div><button id="connection-refresh" class="button compact" type="button">重新读取</button></div>
+          <p class="lede narrow">沿用你手机上的代理客户端。不接管所有流量，只转发管理员允许的游戏 TCP 8001 连接。</p>
+          <div id="connection-message" class="form-message" role="status"></div>
+          <div id="connection-content" hidden>
+            <div class="paper-card connection-summary"><span id="connection-state" class="status-pill"></span><h2 id="connection-host"></h2><p id="connection-detail" class="muted"></p><p id="connection-warning" class="warning-text"></p><p class="fine-print">允许的目的地</p><ul id="destinations" class="destination-list"></ul></div>
+            <div class="paper-card secret-card"><div class="card-heading"><h2>客户端配置</h2><span class="lock-label">含私人凭据</span></div><p>配置链接等同于密码。请勿截图分享、发到群聊或交给不信任的人。</p><button id="reveal-button" class="button" type="button" aria-expanded="false" aria-controls="connection-secrets">显示私有配置</button><div id="connection-secrets" hidden></div><p id="copy-message" class="form-message" role="status"></p></div>
+            <ol class="setup-steps"><li><span>01</span><div><h3>导入客户端</h3><p>iPhone 使用 Shadowrocket 的节点链接；Android 使用 v2rayNG 的节点或订阅链接。客户端需自行安装。</p></div></li><li><span>02</span><div><h3>只走游戏连接</h3><p>导入所提供的规则，并检查客户端分流配置。服务端只允许下列目标的 TCP 8001；不提供全局代理。</p></div></li><li><span>03</span><div><h3>打开游戏，观察地块</h3><p>连接生效后登录游戏，点击需要查看的地块；切回「战情」查看实际观测结果。</p></div></li></ol>
+            <div class="danger-zone"><div><h2>撤销旧配置</h2><p>轮换会让所有旧链接立即失效，并断开现有游戏代理连接。之后必须重新导入。</p></div><button id="rotate-button" class="button danger" type="button">轮换连接凭据</button></div>
+          </div>
+        </section>
+        <section id="panel-notifications" role="tabpanel" aria-labelledby="tab-notifications" hidden>
+          <div class="section-heading"><div><div class="section-kicker">SIGNAL / 战情传讯</div><h1>消息送到手机</h1></div><button id="notifications-refresh" class="button compact" type="button">重新读取</button></div>
+          <p class="lede narrow">由服务器直接发送至 Bark 或 ntfy。即使手札不在前台，也由你选定的服务送达；不依赖网页通知权限。</p>
+          <div id="notifications-load-message" class="form-message" role="status"></div>
+          <form id="notifications-form" class="paper-card settings-form" hidden>
+            <label for="notification-provider">推送服务</label><select id="notification-provider" name="provider"><option value="none">不使用推送</option><option value="bark">Bark · iPhone</option><option value="ntfy">ntfy · iOS / Android</option></select>
+            <div id="endpoint-fields"><label for="notification-endpoint">新的推送地址</label><input id="notification-endpoint" name="endpoint" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"><p id="endpoint-help" class="field-help"></p></div>
+            <label class="toggle-row" for="notification-enabled"><span><strong>启用战情推送</strong><small>仅推送新观测到的战情变化；到达倒计时请以战情页为准。</small></span><input id="notification-enabled" name="enabled" type="checkbox"></label>
+            <div id="notification-current" class="notification-current"></div>
+            <div class="button-row"><button id="notification-save" class="button primary" type="submit">保存设置</button><button id="notification-test" class="button" type="button">发送真实测试</button></div><p id="notification-message" class="form-message" role="status"></p>
+          </form>
+          <aside class="notification-note"><h2>私密地址，妥善保管</h2><p>Bark 填入完整设备地址，例如 https://api.day.app/你的密钥；ntfy 填入私有主题地址。仅支持 HTTPS，自建服务需管理员先加入可信主机。已保存的密钥不会回显。</p><p>测试会调用已保存的真实服务。送出成功不等于手机已显示，请检查对应 App 的系统通知权限。</p></aside>
+        </section>
+      </div>
+    </main>
+    <footer class="footer"><span>烽候 <span aria-hidden="true">/</span> 不猜未知，不饰情报。</span><button id="install-button" class="text-button" type="button" hidden>添加到主屏幕</button><span id="install-hint">可从浏览器菜单添加到主屏幕</span></footer>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

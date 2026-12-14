@@ -1,0 +1,28 @@
+[Unit]
+Description=STZB Scout mobile reconnaissance
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scout
+Group=scout
+WorkingDirectory=/opt/stzb-scout
+EnvironmentFile=/etc/stzb-scout/scout.env
+ExecStart=/usr/bin/python3 -m scout serve
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=40
+UMask=0077
+StateDirectory=stzb-scout
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/stzb-scout
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
